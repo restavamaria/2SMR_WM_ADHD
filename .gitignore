@@ -1,0 +1,27 @@
+# Participant data, GWAS inputs, reference panels and generated results stay local.
+data/
+outputs/
+LDSC/
+LAVA/
+*.bed
+*.bim
+*.fam
+*.pgen
+*.pvar*
+*.psam
+*.vcf*
+*.bcor
+*.rds
+*.RData
+.Rhistory
+.Renviron
+.env*
+*.log
+*.sumstats*
+*.fastGWA*
+*.zip
+*.spv
+__pycache__/
+*.pyc
+.Rproj.user/
+config/local.*

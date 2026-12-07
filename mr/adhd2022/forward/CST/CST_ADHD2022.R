@@ -30,7 +30,7 @@ write.csv(adhd_demontis_2022_clean, file="adhd_demontis_2022_clean.csv", row.nam
 #Get instruments 
 
 exposure_dat <- read_exposure_data(
-  filename = "summary_whitematter_ACR_sig_clumped.csv",
+  filename = "summary_whitematter_CST_sig_clumped.csv",
   sep = ",",
   snp_col = "SNP",
   beta_col = "BETA",
@@ -43,8 +43,8 @@ exposure_dat <- read_exposure_data(
   gene_col = "",
   samplesize_col = "N",)
 
-exposure_dat$exposure <- "ACR_FA"
-exposure_dat$id.exposure <- "ACR_FA_WM"
+exposure_dat$exposure <- "CST_FA"
+exposure_dat$id.exposure <- "CST_FA_WM"
 
 
 
@@ -67,21 +67,21 @@ outcome_dat <- read_outcome_data(snps = exposure_dat$SNP,
 outcome_dat$outcome <- "ADHD2022"
 outcome_dat$id.outcome <- "ADHD2022"
 
-write.csv(outcome_dat, file="outcome_dat_ACR_ADHD2022.csv", row.names=F)
+write.csv(outcome_dat, file="outcome_dat_CST_ADHD2022.csv", row.names=F)
 
 
 # Harmonise the exposure and outcome data
 dat <- harmonise_data(exposure_dat, outcome_dat)
-dat <- steiger_filtered_ACR_ADHD22
+dat_CST_ADHD2022 <- dat
 
-write.csv(dat_ACR_ADHD2022, file="dat_ACR_ADHD2022.csv", row.names=T)
+write.csv(dat_CST_ADHD2022, file="dat_CST_ADHD2022.csv", row.names=T)
 
 
 # Perform MR
 res <- mr(dat)
 View(res)
 
-write.csv(res, file="res_ACR_ADHD2022.csv")
+write.csv(res, file="res_CST_ADHD2022.csv")
 
 
 
@@ -89,7 +89,7 @@ write.csv(res, file="res_ACR_ADHD2022.csv")
 
 directionality_test <- directionality_test(dat)
 
-write.csv(directionality_test, file="directionality_test_ACR_adhd.csv", row.names=F)
+write.csv(directionality_test, file="directionality_test_IFO_adhd.csv", row.names=F)
 
 
 ## Heterogeneity test
@@ -100,7 +100,7 @@ heterogeneity_test <- mr_heterogeneity(dat)
 isquared <- (((heterogeneity_test$Q)-(heterogeneity_test$Q_df))/heterogeneity_test$Q)
 heterogeneity_test$isquared <- isquared
 
-write.csv(heterogeneity_test, file="heterogeneity_test_ACR_adhd.csv")
+write.csv(heterogeneity_test, file="heterogeneity_test_CST_adhd.csv")
 
 ##mean F
 #Rename required columns
@@ -119,7 +119,7 @@ F   = BXG^2/seBetaXG^2
 mF  = mean(F)
 
 exposure_dat$F <- F
-write.csv(exposure_dat, file="ACR_exposure.csv")
+write.csv(exposure_dat, file="CST_exposure.csv")
 
 
 ##PWM
@@ -138,33 +138,33 @@ pwm <- mr_penalised_weighted_median(
   parameters = default_parameters()
 )
 
-write.csv(pwm, file="pwm_ACR_ADHD.csv")
+write.csv(pwm, file="pwm_CST_ADHD.csv")
 
 
 ## MR-PRESSO
 
-mr_presso <- run_mr_presso(dat, NbDistribution = 1000, SignifThreshold = 0.05)
+run_mr_presso(dat, NbDistribution = 1000, SignifThreshold = 0.05)
 
-cat(capture.output(print(mr_presso), file="mr_presso_ACR_ADHD.txt"))
+cat(capture.output(print(mr_presso), file="mr_presso_CST_ADHD.txt"))
 
 ## MR-RAPS
 
 install.packages("mr.raps")
 library(mr.raps)
 
+mr.raps.all(b_exp, b_out, se_exp, se_out)
 
-mr_raps_basic <- mr.raps(b_exp, b_out, se_exp, se_out, over.dispersion = TRUE,
+mr.raps.simple(b_exp, b_out, se_exp, se_out, diagnosis = TRUE)
+
+mr_raps_basic <- mr.raps(b_exp, b_out, se_exp, se_out, over.dispersion = FALSE,
                          loss.function = c("l2", "huber", "tukey"), diagnosis = TRUE,
                          se.method = c("sandwich", "bootstrap"), k = switch(loss.function[1], l2 =
                                                                               NULL, huber = 1.345, tukey = 4.685), B = 1000, suppress.warning = FALSE)
 
-mr_raps_overdispersed_robust <- mr.raps.overdispersed.robust(b_exp, b_out, se_exp, se_out, diagnosis = TRUE)
-cat(capture.output(print(mr_raps_basic), file="mr_raps_basic_ACR_ADHD.txt"))
-cat(capture.output(print(mr_raps_overdispersed_robust), file="mr_raps_overdispersed_robust_ACR_ADHD.txt"))
-
+cat(capture.output(print(mr_presso), file="mr_presso_CST_ADHD.txt"))
 
 #Report
-report_ACR_ADHD_2022 <- mr_report(dat)
+report_CST_ADHD_2022 <- mr_report(dat)
 
 
 # Contamination mixture method
@@ -173,41 +173,30 @@ install.packages("MendelianRandomization")
 library(MendelianRandomization)
 
 
-MRInput_ACR <- mr_input(bx = dat$beta.exposure,
-                         bxse = dat$se.exposure,
-                         by = dat$beta.outcome,
-                         byse = dat$se.outcome)
+MRInput_CST <- mr_input(bx = dat$beta.exposure,
+                        bxse = dat$se.exposure,
+                        by = dat$beta.outcome,
+                        byse = dat$se.outcome)
 
 
-mr_conmix_ACR <- mr_conmix(MRInput_ACR, psi = 0, CIMin = NA, CIMax = NA, CIStep = 0.01, alpha = 0.05)
+mr_conmix_CST <- mr_conmix(MRInput_CST, psi = 0, CIMin = NA, CIMax = NA, CIStep = 0.01, alpha = 0.05)
 
 # Exportando o resultado do mr_conmix
 
 # Assuming your S4 object is named 'your_s4_object'
-object_slots <- slotNames(mr_conmix_ACR)
+object_slots <- slotNames(mr_conmix_CST)
 
 # Create a list to store slot values
 slot_values_list <- list()
 
 # Iterate over the slots and extract values
 for (slot_name in object_slots) {
-  slot_values_list[[slot_name]] <- slot(mr_conmix_ACR, slot_name)
+  slot_values_list[[slot_name]] <- slot(mr_conmix_CST, slot_name)
 }
 
 # The resulting 'slot_values_list' will contain the values of each slot
 
-cat(capture.output(print(slot_values_list), file="mr_conmix_ACR_ADHD.txt"))
+cat(capture.output(print(slot_values_list), file="mr_conmix_CST_ADHD.txt"))
 
 
-# Steiger filtering
-
-steiger_filtering(dat)
-
-dat <- dat[-c(1, 3, 15), ]  # Exclui as linhas 1, 3 e 15
-
-# Perform MR
-res <- mr(dat)
-View(res)
-
-write.csv(res, file="res_ACR_ADHD2022_steigerfiltered.csv")
 
